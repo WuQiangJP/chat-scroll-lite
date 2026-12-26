@@ -172,6 +172,42 @@ async function attachPage(cdp, targetId) {
   return sessionId;
 }
 
+async function printDiagnostics(cdp, page, stats) {
+  try {
+    const version = await cdp.send('Browser.getVersion');
+    console.error('Browser product:', version.product, version.userAgent);
+  } catch (error) {
+    console.error('Unable to read browser version:', error.message);
+  }
+  try {
+    const state = await evaluate(cdp, page, `({
+      href: location.href,
+      readyState: document.readyState,
+      chatGptTurns: document.querySelectorAll('article').length,
+      geminiUnits: document.querySelectorAll('user-query, model-response').length,
+      optimizedCount: document.querySelectorAll('[${ATTRIBUTE}]').length,
+    })`);
+    console.error('Page state:', JSON.stringify(state));
+  } catch (error) {
+    console.error('Unable to read page state:', error.message);
+  }
+  console.error('Fetch counters:', JSON.stringify(stats));
+  const entries = [];
+  for (const name of ['Secure Preferences', 'Preferences']) {
+    try {
+      const preferences = JSON.parse(fs.readFileSync(path.join(PROFILE, 'Default', name), 'utf8'));
+      const settings = preferences.extensions && preferences.extensions.settings;
+      for (const [id, entry] of Object.entries(settings || {})) {
+        entries.push({ id, path: entry.path, state: entry.state, location: entry.location,
+          name: entry.manifest && entry.manifest.name });
+      }
+    } catch {
+      // Profile files may not exist or may still be locked.
+    }
+  }
+  console.error('Extension profile entries:', JSON.stringify(entries));
+}
+
 async function main() {
   fs.rmSync(PROFILE, { recursive: true, force: true });
   fs.mkdirSync(path.join(PROFILE, 'tmp'), { recursive: true });
@@ -212,7 +248,9 @@ async function main() {
   });
 
   let cdp;
+  let pageForDiagnostics;
   let chromeLog = '';
+  const fetchStats = { paused: 0, fulfilled: 0 };
   try {
     const debuggerUrl = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error(`Chrome startup timed out: ${chromeLog}`)), 20000);
@@ -232,6 +270,7 @@ async function main() {
 
     cdp = await CdpClient.connect(debuggerUrl);
     cdp.on('Fetch.requestPaused', async (message) => {
+      fetchStats.paused += 1;
       const body = Buffer.from(mockHtml(message.params.request.url)).toString('base64');
       await cdp.send('Fetch.fulfillRequest', {
         requestId: message.params.requestId,
@@ -239,10 +278,12 @@ async function main() {
         responseHeaders: [{ name: 'Content-Type', value: 'text/html; charset=utf-8' }],
         body,
       }, message.sessionId);
+      fetchStats.fulfilled += 1;
     });
 
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
-    const page = await attachPage(cdp, targetId);
+    pageForDiagnostics = await attachPage(cdp, targetId);
+    const page = pageForDiagnostics;
     await cdp.send('Fetch.enable', {
       patterns: [
         { urlPattern: 'https://chatgpt.com/*', requestStage: 'Request' },
@@ -308,6 +349,9 @@ async function main() {
     console.log('PASS: Gemini defaults, rich-turn exclusion and tail protection');
 
     console.log('PASS: all real-extension offline integration checks completed');
+  } catch (error) {
+    await printDiagnostics(cdp, pageForDiagnostics, fetchStats);
+    throw error;
   } finally {
     if (cdp) {
       try {
