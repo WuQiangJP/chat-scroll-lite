@@ -1,0 +1,4 @@
+[data-chat-scroll-lite="auto"] {
+  content-visibility: auto !important;
+  contain-intrinsic-height: auto 480px !important;
+}

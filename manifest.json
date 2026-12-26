@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Chat Scroll Lite",
+  "version": "0.1.0",
+  "description": "Reduce off-screen rendering work in long Gemini and ChatGPT conversations.",
+  "minimum_chrome_version": "105",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://gemini.google.com/*",
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Chat Scroll Lite",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gemini.google.com/*",
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "run_at": "document_idle",
+      "css": ["src/optimizer.css"],
+      "js": [
+        "src/core.js",
+        "src/sites.js",
+        "src/content.js"
+      ]
+    }
+  ]
+}

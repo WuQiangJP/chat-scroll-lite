@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Chat Scroll Lite browser checks</title>
+    <link rel="stylesheet" href="../src/optimizer.css">
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; }
+      #results { position: fixed; inset: 0 0 auto; z-index: 2; margin: 0; padding: 12px; background: #fff; color: #111; }
+      #conversation { max-width: 760px; margin: 80px auto; padding: 24px; }
+      article, user-query, model-response { display: block; margin: 24px 0; padding: 20px; border: 1px solid #bbb; }
+      .token { display: inline-block; width: 80px; height: 18px; margin: 5px; background: #dce2ea; }
+    </style>
+  </head>
+  <body>
+    <pre id="results">Running browser checks...</pre>
+    <main id="conversation"></main>
+    <script src="../src/core.js"></script>
+    <script src="../src/sites.js"></script>
+    <script src="fixture.js"></script>
+  </body>
+</html>

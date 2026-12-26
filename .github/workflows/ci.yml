@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run static checks
+        run: python3 tests/static_checks.py
+
+      - name: Run core behavior tests
+        run: node --test tests/core_checks.js
+
+      - name: Locate Chrome
+        shell: bash
+        run: |
+          set -eu
+          browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$browser" ]; then
+            echo "Chrome is required for browser integration tests."
+            exit 1
+          fi
+          echo "BROWSER_BIN=$browser" >> "$GITHUB_ENV"
+          echo "CHROME_BIN=$browser" >> "$GITHUB_ENV"
+
+      - name: Run offline browser checks
+        run: python3 tests/browser_checks.py
+
+      - name: Run real-extension integration checks
+        run: node tests/extension_checks.js

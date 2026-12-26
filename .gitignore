@@ -1,0 +1,13 @@
+.tmp/
+dist/
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+!.env.*.example
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
