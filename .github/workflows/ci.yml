@@ -40,7 +40,7 @@ jobs:
             "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-linux64.zip" \
             --output "$archive"
           echo "6b10f4a9d82f26bff4c2ad4884f3ff955245de7cd8c9ec0745eee485fdd2f4eb  $archive" | sha256sum --check --strict
-          unzip --quiet "$archive" --directory "$target"
+          unzip --quiet "$archive" -d "$target"
           browser="$target/chrome-linux64/chrome"
           test -x "$browser"
           echo "BROWSER_BIN=$browser" >> "$GITHUB_ENV"
