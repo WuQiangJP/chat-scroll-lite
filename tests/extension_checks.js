@@ -209,7 +209,7 @@ async function printDiagnostics(cdp, page, stats) {
 }
 
 async function main() {
-  fs.rmSync(PROFILE, { recursive: true, force: true });
+  fs.rmSync(PROFILE, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   fs.mkdirSync(path.join(PROFILE, 'tmp'), { recursive: true });
 
   const chromeArgs = [
@@ -369,7 +369,7 @@ async function main() {
       ]);
       if (chrome.exitCode === null) chrome.kill('SIGKILL');
     }
-    fs.rmSync(PROFILE, { recursive: true, force: true });
+    fs.rmSync(PROFILE, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 
